@@ -75,3 +75,29 @@ Valid settings are from 0 to 6:
 ### Notes on MPU9250
 At startup the MPU9250 driver performs calibration to zero accel and gyro bias. Usually the process takes less than 10 seconds, and in that time avoid moving or touching the car.
 Please place the car on the ground before starting Donkey.
+
+## Mounting orientation
+
+Donkey expects the IMU readings in the car's frame: `x` points forward, `y` to the left and `z` up. If the IMU is mounted differently (turned, rotated, or upside down), describe how it is mounted with `IMU_MOUNT_ROTATION` in your `myconfig.py`, and the accelerometer, gyroscope and magnetometer readings (and the BNO08x orientation used by the GPS + IMU fusion) are rotated into the car's frame:
+
+``` python
+IMU_MOUNT_ROTATION = (0, 0, 180)   # (roll, pitch, yaw) of the IMU's axes relative to the car, in degrees
+```
+
+The angles are applied as yaw about `z`, then pitch about the new `y`, then roll about the new `x`. Some common cases:
+
+- `(0, 0, 0)` (default): the IMU's `x` axis points forward and its `z` axis up.
+- `(0, 0, 180)`: the IMU's `x` axis points to the back of the car.
+- `(0, 0, 90)`: the IMU's `x` axis points to the left of the car.
+- `(0, 0, -90)`: the IMU's `x` axis points to the right of the car.
+- `(180, 0, 0)`: the IMU is upside down, with its `x` axis pointing forward.
+
+You can also give a 3x3 rotation matrix `R`, with `car_reading = R @ imu_reading`. Its columns are the IMU's `x`, `y` and `z` axes, expressed in the car's frame:
+
+``` python
+IMU_MOUNT_ROTATION = [[0, -1, 0],
+                      [1,  0, 0],
+                      [0,  0, 1]]   # same as (0, 0, 90)
+```
+
+To check the setting, look at `imu/accel` and `imu/gyro` in a tub recorded with `HAVE_IMU = True`: while the car stands on a level floor the acceleration is about `(0, 0, 9.8)` m/s², when it speeds up going forward the `x` acceleration is positive, and when it turns left (counter-clockwise, seen from above) the `z` rotation rate is positive. With a BNO08x, `USE_FUSION = True` and `FUSION_DEBUG = True` in the path follow template, the logged fused yaw also increases when the car turns left.
